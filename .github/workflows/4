@@ -1,0 +1,42 @@
+name: Build GrimClient
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The repo keeps the source as a zip at its root, so unpack it first.
+      # It creates a GrimClient/ folder with build.gradle inside.
+      - name: Unpack source
+        run: unzip -q GrimClient-src-v55-emote.zip
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The project has no Gradle wrapper, so Gradle is installed here.
+      # If the build complains about the Gradle version, change gradle-version.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
+
+      - name: Build jar
+        working-directory: GrimClient
+        run: gradle build --no-daemon
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: GrimClient-jar
+          path: GrimClient/build/libs/*.jar
+          if-no-files-found: error
